@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { exportBackup, importBackup } from './backup'
 import { db } from './db'
-import { seedTemplates } from './templates.seed'
+import { dedupeTemplates, seedTemplates } from './templates.seed'
 import { exerciseRepo } from './repositories/exerciseRepo'
 import { estimate1Rm, sessionRepo, setLogRepo } from './repositories/sessionRepo'
 import { templateRepo } from './repositories/templateRepo'
@@ -207,6 +207,19 @@ describe('sessões, séries e evolução (PR)', () => {
 })
 
 describe('backup JSON (exportBackup e importBackup)', () => {
+  it('dedupeTemplates junta fichas idênticas e religa os treinos', async () => {
+    const items = [{ exerciseId: 'e1', targetSets: 3, targetReps: '10' }]
+    await db.templates.bulkAdd([
+      { id: 't1', name: 'A', items, createdAt: 1 },
+      { id: 't2', name: 'A', items, createdAt: 2 },
+      { id: 't3', name: 'A', items: [{ ...items[0], targetSets: 4 }], createdAt: 3 },
+    ])
+    await db.sessions.add({ id: 's1', templateId: 't2', name: 'A', startedAt: 5 })
+    expect(await dedupeTemplates(db)).toBe(1)
+    expect((await db.templates.toArray()).map((t) => t.id).sort()).toEqual(['t1', 't3'])
+    expect((await db.sessions.get('s1'))?.templateId).toBe('t1')
+  })
+
   it('seedTemplates simultâneo não duplica as fichas prontas', async () => {
     await db.exercises.add({ id: 'x', name: 'Supino reto', muscleGroup: 'Peito', musclesPrimary: [], musclesSecondary: [], equipment: [], description: '', source: 'wger' })
     await Promise.all([seedTemplates(db), seedTemplates(db)])

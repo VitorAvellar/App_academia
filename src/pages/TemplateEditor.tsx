@@ -67,10 +67,10 @@ function TemplateForm({ initial, exercises }: { initial: WorkoutTemplate; exerci
   }
 
   const headerInput =
-    'w-full rounded-lg bg-slate-800 px-3 py-2 text-base outline-none focus:ring-2 focus:ring-green-500'
+    'w-full min-h-11 rounded-lg bg-slate-800 px-3 py-2 text-base outline-none focus:ring-2 focus:ring-green-500'
   // Fundo mais escuro (slate-900) para destacar os campos dentro do cartão (slate-800).
   const itemInput =
-    'mt-1 w-full rounded-lg bg-slate-900 px-3 py-2 text-center text-base font-semibold outline-none focus:ring-2 focus:ring-green-500'
+    'mt-1 w-full min-h-11 rounded-lg bg-slate-900 px-3 py-2 text-center text-base font-semibold outline-none focus:ring-2 focus:ring-green-500'
 
   return (
     <div className="p-4 pb-8">

@@ -90,7 +90,7 @@ function StartWorkout() {
       <button onClick={() => sessionRepo.start()} className="mt-3 w-full rounded-xl bg-slate-700 py-3 font-medium">
         Treino livre (sem ficha)
       </button>
-      <button onClick={() => navigate('/fichas')} className="mt-2 w-full py-2 text-sm text-slate-400">
+      <button onClick={() => navigate('/fichas')} className="mt-2 min-h-11 w-full py-2 text-sm text-slate-300">
         Gerenciar fichas
       </button>
     </div>

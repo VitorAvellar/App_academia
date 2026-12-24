@@ -100,6 +100,33 @@ export const TEMPLATE_BLUEPRINTS: TemplateBlueprint[] = [
 ]
 
 /**
+ * Limpeza ÚNICA de fichas duplicadas criadas por um bug antigo (o bootstrap rodava 2x ao
+ * mesmo tempo). Só junta fichas com o MESMO nome e exatamente os MESMOS exercícios; mantém a
+ * mais antiga e religa os treinos que apontavam para as cópias.
+ */
+export async function dedupeTemplates(db: AcademiaDB): Promise<number> {
+  if ((await db.meta.get('templatesDedupV1'))?.value === '1') return 0
+  let removed = 0
+  await db.transaction('rw', db.templates, db.sessions, db.meta, async () => {
+    const all = (await db.templates.toArray()).sort((a, b) => a.createdAt - b.createdAt)
+    const keepByKey = new Map<string, string>()
+    for (const t of all) {
+      const key = `${t.name}|${JSON.stringify(t.items)}`
+      const keepId = keepByKey.get(key)
+      if (!keepId) {
+        keepByKey.set(key, t.id)
+        continue
+      }
+      await db.sessions.where('templateId').equals(t.id).modify({ templateId: keepId })
+      await db.templates.delete(t.id)
+      removed++
+    }
+    await db.meta.put({ key: 'templatesDedupV1', value: '1' })
+  })
+  return removed
+}
+
+/**
  * Cria as fichas prontas UMA vez (flag na tabela `meta`).
  * Assim, se você apagar uma ficha pronta, ela não ressuscita ao reabrir o app.
  *

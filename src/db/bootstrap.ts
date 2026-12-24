@@ -1,5 +1,5 @@
 import { seedExercises } from './seed'
-import { seedTemplates } from './templates.seed'
+import { dedupeTemplates, seedTemplates } from './templates.seed'
 import { db } from './db'
 import type { CatalogEntry } from './types'
 
@@ -13,6 +13,7 @@ export async function bootstrap(): Promise<void> {
   const { default: catalog } = await import('../data/exercises.pt.json')
   await seedExercises(db, catalog as CatalogEntry[])
   await seedTemplates(db)
+  await dedupeTemplates(db)
   // Pede ao navegador para NÃO apagar os dados do app por falta de espaço.
   // Em HTTP na rede local (fora de HTTPS/localhost), `navigator.storage` pode não existir.
   try {

@@ -25,7 +25,7 @@ export function Catalog() {
       />
 
       <p className="mt-6 text-center text-xs text-slate-300">
-        Exercícios da <a className="underline" href="https://wger.de" target="_blank" rel="noreferrer">wger</a> ·{' '}
+        Exercícios da <a className="inline-block py-3 underline" href="https://wger.de" target="_blank" rel="noreferrer">wger</a> ·{' '}
         <button className="min-h-11 px-2 underline" onClick={() => navigate('/creditos')}>
           créditos
         </button>
