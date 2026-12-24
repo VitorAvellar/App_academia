@@ -35,14 +35,14 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 rounded-xl bg-slate-700 py-2.5 text-sm font-medium text-slate-200 active:bg-slate-600"
+            className="min-h-12 flex-1 rounded-xl bg-slate-700 py-2.5 text-sm font-medium text-slate-200 active:bg-slate-600"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`flex-1 rounded-xl py-2.5 text-sm font-semibold text-white ${
+            className={`min-h-12 flex-1 rounded-xl py-2.5 text-sm font-semibold text-white ${
               danger ? 'bg-red-600 active:bg-red-700' : 'bg-green-600 active:bg-green-700'
             }`}
           >

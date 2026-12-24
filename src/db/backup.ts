@@ -10,6 +10,13 @@ import type { Exercise, SetLog, WorkoutSession, WorkoutTemplate } from './types'
 export interface BackupPayload {
   version: 1
   exportedAt: string
+  /**
+   * Tabela de tradução id local -> wgerUuid dos exercícios do catálogo.
+   * Cada instalação do app gera ids locais DIFERENTES para os exercícios da wger; o
+   * `wgerUuid` é o que é igual em todo lugar. Na importação usamos isso para religar
+   * fichas, treinos e séries aos exercícios certos do aparelho novo.
+   */
+  wgerRefs?: { id: string; wgerUuid: string }[]
   customExercises: Exercise[]
   templates: WorkoutTemplate[]
   sessions: WorkoutSession[]
@@ -18,8 +25,9 @@ export interface BackupPayload {
 
 /** Gera o objeto de backup pronto para salvar como JSON. */
 export async function exportBackup(database: AcademiaDB = defaultDb): Promise<BackupPayload> {
-  const [customExercises, templates, sessions, setLogs] = await Promise.all([
+  const [customExercises, wgerExercises, templates, sessions, setLogs] = await Promise.all([
     database.exercises.where('source').equals('custom').toArray(),
+    database.exercises.where('source').equals('wger').toArray(),
     database.templates.toArray(),
     database.sessions.toArray(),
     database.setLogs.toArray(),
@@ -28,6 +36,9 @@ export async function exportBackup(database: AcademiaDB = defaultDb): Promise<Ba
   return {
     version: 1,
     exportedAt: new Date().toISOString(),
+    wgerRefs: wgerExercises
+      .filter((e) => e.wgerUuid)
+      .map((e) => ({ id: e.id, wgerUuid: e.wgerUuid as string })),
     customExercises,
     templates,
     sessions,
@@ -73,10 +84,35 @@ export async function importBackup(
     database.sessions,
     database.setLogs,
     async () => {
+      // id antigo (do aparelho que gerou o backup) -> id local deste aparelho, via wgerUuid.
+      const localByUuid = new Map(
+        (await database.exercises.where('source').equals('wger').toArray()).map((e) => [
+          e.wgerUuid,
+          e.id,
+        ]),
+      )
+      const idMap = new Map<string, string>()
+      for (const ref of parsed.wgerRefs ?? []) {
+        const local = localByUuid.get(ref.wgerUuid)
+        if (local) idMap.set(ref.id, local)
+      }
+      const fix = (id: string) => idMap.get(id) ?? id
+
+      const templates = parsed.templates!.map((t) => ({
+        ...t,
+        items: t.items.map((i) => ({ ...i, exerciseId: fix(i.exerciseId) })),
+      }))
+      const sessions = parsed.sessions!.map((s) => ({
+        ...s,
+        extraExerciseIds: s.extraExerciseIds?.map(fix),
+        skippedExerciseIds: s.skippedExerciseIds?.map(fix),
+      }))
+      const setLogs = parsed.setLogs!.map((l) => ({ ...l, exerciseId: fix(l.exerciseId) }))
+
       if (customExercises.length > 0) await database.exercises.bulkPut(customExercises)
-      if (parsed.templates!.length > 0) await database.templates.bulkPut(parsed.templates!)
-      if (parsed.sessions!.length > 0) await database.sessions.bulkPut(parsed.sessions!)
-      if (parsed.setLogs!.length > 0) await database.setLogs.bulkPut(parsed.setLogs!)
+      if (templates.length > 0) await database.templates.bulkPut(templates)
+      if (sessions.length > 0) await database.sessions.bulkPut(sessions)
+      if (setLogs.length > 0) await database.setLogs.bulkPut(setLogs)
     },
   )
 

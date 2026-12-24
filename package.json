@@ -12,6 +12,7 @@
     "import:wger": "node scripts/import-wger.mjs"
   },
   "dependencies": {
+    "@capacitor/core": "^9.2.1",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "react": "^19.3.1",
@@ -20,6 +21,8 @@
     "zustand": "^5.0.16"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",

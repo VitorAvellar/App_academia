@@ -16,6 +16,10 @@ export function ExerciseDetail() {
   const last = useLiveQuery(() => setLogRepo.lastPerformance(id), [id])
   const progress = useLiveQuery(() => setLogRepo.exerciseProgress(id), [id])
 
+  const howTo = (exercise?.description ?? '')
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*(?:[-*•·–]|\d+[.)])\s+/, '').trim())
+    .filter(Boolean)
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -23,13 +27,13 @@ export function ExerciseDetail() {
 
   return (
     <div className="p-4 pb-8">
-      <button onClick={() => navigate(-1)} className="mb-3 text-sm text-slate-400">
+      <button onClick={() => navigate(-1)} className="-ml-2 mb-1 min-h-11 px-2 text-sm text-slate-300">
         ← Voltar
       </button>
 
-      <ExerciseImage exercise={exercise} className="mb-4 h-56 w-full" />
+      <ExerciseImage exercise={exercise} className="mb-4 h-56 max-h-56 w-full" contain />
       <h1 className="text-2xl font-bold">{exercise.name}</h1>
-      <p className="mt-1 text-sm text-slate-400">
+      <p className="mt-1 text-sm text-slate-300">
         {exercise.muscleGroup}
         {exercise.equipment.length > 0 && ` · ${exercise.equipment.join(', ')}`}
         {exercise.source === 'custom' && ' · Exercício próprio'}
@@ -71,7 +75,20 @@ export function ExerciseDetail() {
         </section>
       )}
 
-      {progress && progress.sessions.length > 0 && <ProgressChart sessions={progress.sessions} />}
+      {progress && progress.sessions.length > 0 && (
+        <>
+          <button
+            type="button"
+            onClick={() => document.getElementById('evolucao')?.scrollIntoView({ behavior: 'smooth' })}
+            className="mt-4 min-h-11 w-full rounded-lg bg-slate-700 text-sm font-medium text-slate-100"
+          >
+            Ver evolução
+          </button>
+          <div id="evolucao">
+            <ProgressChart sessions={progress.sessions} />
+          </div>
+        </>
+      )}
 
       {last && last.length > 0 && (
         <section className="mt-5 rounded-xl bg-slate-800 p-3">
@@ -95,7 +112,7 @@ export function ExerciseDetail() {
           <ul className="divide-y divide-slate-700/60 text-sm">
             {[...progress.sessions].reverse().map((s) => (
               <li key={s.sessionId} className="py-2">
-                <div className="flex justify-between text-xs text-slate-400">
+                <div className="flex justify-between text-xs text-slate-300">
                   <span>{s.sessionName}</span>
                   <span>{formatDate(s.date)}</span>
                 </div>
@@ -108,10 +125,17 @@ export function ExerciseDetail() {
         </section>
       )}
 
-      {exercise.description && (
+      {howTo.length > 0 && (
         <section className="mt-5">
-          <h2 className="mb-1 text-sm font-semibold text-slate-300">Como fazer</h2>
-          <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{exercise.description}</p>
+          <h2 className="mb-2 text-sm font-semibold text-slate-300">Como fazer</h2>
+          <ul className="space-y-2 text-sm leading-relaxed text-slate-200">
+            {howTo.map((line, i) => (
+              <li key={i} className="flex gap-2">
+                <span aria-hidden className="text-green-400">•</span>
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -120,14 +144,14 @@ export function ExerciseDetail() {
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="flex-1 rounded-lg bg-slate-700 py-3 text-sm font-medium text-slate-100 active:bg-slate-600"
+            className="min-h-12 flex-1 rounded-lg bg-slate-700 py-3 text-sm font-medium text-slate-100 active:bg-slate-600"
           >
             Editar exercício
           </button>
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
-            className="rounded-lg bg-red-900/60 px-4 py-3 text-sm text-red-200"
+            className="min-h-12 rounded-lg bg-red-900/60 px-4 py-3 text-sm text-red-200"
           >
             Excluir
           </button>

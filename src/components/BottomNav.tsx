@@ -53,7 +53,7 @@ export function BottomNav() {
               to={item.to}
               end={item.to === '/'}
               className={({ isActive }) =>
-                `flex flex-col items-center gap-1 py-2.5 text-xs font-medium transition-colors ${
+                `flex min-h-14 flex-col items-center justify-center gap-1 py-2 text-xs font-medium transition-colors ${
                   isActive ? 'text-green-400' : 'text-slate-400'
                 }`
               }

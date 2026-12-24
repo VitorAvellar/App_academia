@@ -50,7 +50,13 @@ export function ExerciseBrowser({ onSelect, actionLabel, onCreateRequest }: Prop
     setLimit(PAGE)
   }
 
-  if (!exercises) return <p className="p-4 text-slate-400">Carregando…</p>
+  if (!exercises)
+    return (
+      <div className="flex flex-col items-center gap-3 py-12 text-slate-300" role="status">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-600 border-t-green-500" />
+        <p className="text-sm">Carregando exercícios…</p>
+      </div>
+    )
 
   const trimmedQuery = query.trim()
 
@@ -64,24 +70,32 @@ export function ExerciseBrowser({ onSelect, actionLabel, onCreateRequest }: Prop
         className="w-full rounded-lg bg-slate-800 px-4 py-3 text-base outline-none focus:ring-2 focus:ring-green-500"
       />
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {['', ...groups].map((g) => (
-          <button
-            key={g || 'todos'}
-            onClick={() => change(setGroup)(g)}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${
-              group === g ? 'bg-green-600 text-white' : 'bg-slate-800 text-slate-300'
-            }`}
-          >
-            {g || 'Todos'}
-          </button>
-        ))}
+      <div className="relative -mx-4">
+        <div className="flex gap-2 overflow-x-auto px-4 pr-10 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {['', ...groups].map((g) => (
+            <button
+              key={g || 'todos'}
+              onClick={() => change(setGroup)(g)}
+              className={`min-h-11 shrink-0 rounded-full px-4 text-sm ${
+                group === g ? 'bg-green-600 text-white' : 'bg-slate-800 text-slate-300'
+              }`}
+            >
+              {g || 'Todos'}
+            </button>
+          ))}
+        </div>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-0 flex w-10 items-center justify-end bg-gradient-to-l from-slate-900 to-transparent pr-1 text-lg text-slate-300"
+        >
+          ›
+        </div>
       </div>
 
       <select
         value={equipment}
         onChange={(e) => change(setEquipment)(e.target.value)}
-        className="rounded-lg bg-slate-800 px-3 py-2 text-sm"
+        className="min-h-11 rounded-lg bg-slate-800 px-3 py-2 text-sm"
         aria-label="Filtrar por equipamento"
       >
         <option value="">Qualquer equipamento</option>
@@ -93,12 +107,14 @@ export function ExerciseBrowser({ onSelect, actionLabel, onCreateRequest }: Prop
       </select>
 
       <div className="flex items-center justify-between">
-        <p className="text-xs text-slate-500">{filtered.length} exercícios</p>
+        <p className="text-sm text-slate-300">
+          {filtered.length} {filtered.length === 1 ? 'exercício' : 'exercícios'}
+        </p>
         {onCreateRequest && trimmedQuery.length > 0 && (
           <button
             type="button"
             onClick={() => onCreateRequest({ name: trimmedQuery, muscleGroup: group || undefined })}
-            className="text-xs font-medium text-green-400 hover:underline"
+            className="min-h-11 text-sm font-medium text-green-400 hover:underline"
           >
             + Criar "{trimmedQuery}"
           </button>
@@ -130,14 +146,14 @@ export function ExerciseBrowser({ onSelect, actionLabel, onCreateRequest }: Prop
       {filtered.length > limit && (
         <button
           onClick={() => setLimit((l) => l + PAGE)}
-          className="rounded-lg bg-slate-800 py-3 text-sm text-slate-300"
+          className="min-h-12 rounded-lg bg-slate-800 py-3 text-sm text-slate-300"
         >
           Mostrar mais ({filtered.length - limit} restantes)
         </button>
       )}
       {filtered.length === 0 && (
         <div className="flex flex-col items-center gap-3 py-6 text-center">
-          <p className="text-slate-500">Nenhum exercício encontrado na lista.</p>
+          <p className="text-slate-300">Nenhum exercício encontrado na lista.</p>
           {onCreateRequest && (
             <button
               type="button"

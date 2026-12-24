@@ -138,10 +138,16 @@ export async function seedTemplates(db: AcademiaDB): Promise<{ created: number; 
   // Só marca como "semeado" se o catálogo existia; senão tenta de novo depois.
   if (exercises.length === 0) return { created: 0, missing: [] }
 
+  // A checagem da flag fica DENTRO da transação: duas execuções simultâneas (o React
+  // StrictMode roda o bootstrap duas vezes) são serializadas e a 2ª encontra a flag pronta.
+  let created = false
   await db.transaction('rw', db.templates, db.meta, async () => {
+    if ((await db.meta.get('templatesSeeded'))?.value === '1') return
     await db.templates.bulkAdd(templates)
     await db.meta.put({ key: 'templatesSeeded', value: '1' })
+    created = true
   })
+  if (!created) return { created: 0, missing: [] }
 
   if (missing.length) console.warn('[seed] exercícios de fichas não encontrados no catálogo:', missing)
   return { created: templates.length, missing }

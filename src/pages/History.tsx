@@ -10,7 +10,8 @@ import type { SetLog, WorkoutSession } from '../db/types'
 import { formatDate, formatDuration, formatKg, formatTime } from '../lib/format'
 
 const volumeOf = (logs: SetLog[]) => logs.reduce((s, l) => s + l.weightKg * l.reps, 0)
-const WEEKDAY_LABELS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+const WEEKDAY_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
 
 /** Calcula os 7 dias da semana atual (domingo a sábado) e marca em quais houve treino concluído. */
 function getWeekDays(sessions: WorkoutSession[]) {
@@ -96,15 +97,17 @@ export function History() {
             <div
               key={idx}
               className={`flex flex-col items-center rounded-lg py-1.5 text-xs ${
+                d.isToday ? 'ring-2 ring-slate-200' : ''
+              } ${
                 d.trained
-                  ? 'bg-green-600/25 font-bold text-green-300 ring-1 ring-green-600'
+                  ? 'bg-green-600/25 font-bold text-green-300'
                   : d.isToday
-                    ? 'bg-slate-700/70 text-slate-200'
-                    : 'bg-slate-900/50 text-slate-500'
+                    ? 'bg-slate-700 font-semibold text-slate-100'
+                    : 'bg-slate-900/50 text-slate-400'
               }`}
             >
               <span>{d.label}</span>
-              <span className="mt-0.5 text-[11px]">{d.trained ? '✓' : '·'}</span>
+              <span className="mt-0.5 text-xs">{d.trained ? '✓' : '·'}</span>
             </div>
           ))}
         </div>
@@ -132,14 +135,14 @@ export function History() {
         <button
           type="button"
           onClick={() => setTab('sessions')}
-          className={`rounded-lg py-2 ${tab === 'sessions' ? 'bg-green-600 text-white' : 'text-slate-400'}`}
+          className={`rounded-lg py-2.5 min-h-11 ${tab === 'sessions' ? 'bg-green-600 text-white' : 'text-slate-300'}`}
         >
           Sessões ({data.sessions.length})
         </button>
         <button
           type="button"
           onClick={() => setTab('evolution')}
-          className={`rounded-lg py-2 ${tab === 'evolution' ? 'bg-green-600 text-white' : 'text-slate-400'}`}
+          className={`rounded-lg py-2.5 min-h-11 ${tab === 'evolution' ? 'bg-green-600 text-white' : 'text-slate-300'}`}
         >
           Minha evolução ({data.trained.length})
         </button>
@@ -148,7 +151,16 @@ export function History() {
       {tab === 'sessions' ? (
         <>
           {data.sessions.length === 0 && (
-            <p className="py-8 text-center text-slate-500">Nenhum treino finalizado ainda.</p>
+            <div className="flex flex-col items-center gap-4 py-10 text-center">
+              <p className="text-slate-300">Nenhum treino finalizado ainda. Que tal fazer o primeiro hoje?</p>
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                className="min-h-12 rounded-xl bg-green-600 px-6 font-semibold text-white"
+              >
+                Iniciar treino
+              </button>
+            </div>
           )}
           <ul className="flex flex-col gap-2">
             {data.sessions.map((s) => {
@@ -163,8 +175,8 @@ export function History() {
                       <span className="font-semibold">{s.name}</span>
                       <span className="text-xs text-slate-400">{formatDate(s.startedAt)}</span>
                     </div>
-                    <div className="mt-1 text-sm text-slate-400">
-                      {formatDuration((s.finishedAt ?? s.startedAt) - s.startedAt)} · {logs.length} séries ·{' '}
+                    <div className="mt-1 text-sm text-slate-300">
+                      {formatDuration((s.finishedAt ?? s.startedAt) - s.startedAt)} · {logs.length} {plural(logs.length, 'série', 'séries')} ·{' '}
                       {formatKg(volumeOf(logs))}
                     </div>
                   </button>
@@ -176,7 +188,7 @@ export function History() {
       ) : (
         <>
           {data.trained.length === 0 && (
-            <p className="py-8 text-center text-slate-500">
+            <p className="py-8 text-center text-slate-300">
               Registre séries em um treino para ver sua evolução e recordes por exercício aqui.
             </p>
           )}
@@ -194,13 +206,16 @@ export function History() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-semibold">{ex.name}</div>
                       <div className="text-xs text-slate-400">
-                        {ex.muscleGroup} · {item.totalSets} séries feitas
+                        {ex.muscleGroup} · {item.totalSets} {plural(item.totalSets, 'série feita', 'séries feitas')}
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
                       <div className="text-sm font-bold text-amber-400">🏆 {formatKg(item.maxWeightKg)}</div>
-                      <div className="text-[11px] text-slate-400">1RM est. {formatKg(item.best1RmKg)}</div>
+                      <div className="text-xs text-slate-400">1RM est. {formatKg(item.best1RmKg)}</div>
                     </div>
+                    <span aria-hidden className="shrink-0 text-2xl text-slate-400">
+                      ›
+                    </span>
                   </button>
                 </li>
               )
@@ -219,14 +234,14 @@ export function History() {
           <button
             type="button"
             onClick={handleExport}
-            className="flex-1 rounded-lg bg-slate-700 py-2.5 text-sm font-medium active:bg-slate-600"
+            className="flex-1 rounded-lg bg-slate-700 py-3 text-sm font-medium active:bg-slate-600"
           >
             Exportar (.json)
           </button>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="flex-1 rounded-lg bg-slate-700 py-2.5 text-sm font-medium active:bg-slate-600"
+            className="flex-1 rounded-lg bg-slate-700 py-3 text-sm font-medium active:bg-slate-600"
           >
             Importar (.json)
           </button>
@@ -259,13 +274,13 @@ export function HistoryDetail() {
 
   return (
     <div className="p-4 pb-8">
-      <button onClick={() => navigate('/historico')} className="mb-3 text-sm text-slate-400">
+      <button onClick={() => navigate('/historico')} className="-ml-2 mb-1 min-h-11 px-2 text-sm text-slate-300">
         ← Histórico
       </button>
       <h1 className="text-2xl font-bold">{session.name}</h1>
       <p className="text-sm text-slate-400">
         {formatDate(session.startedAt)} às {formatTime(session.startedAt)}
-        {session.finishedAt && ` · ${formatDuration(session.finishedAt - session.startedAt)}`} · {logs.length} séries ·{' '}
+        {session.finishedAt && ` · ${formatDuration(session.finishedAt - session.startedAt)}`} · {logs.length} {plural(logs.length, 'série', 'séries')} ·{' '}
         {formatKg(volumeOf(logs))}
       </p>
 
@@ -288,7 +303,7 @@ export function HistoryDetail() {
       <button
         type="button"
         onClick={() => setConfirmDelete(true)}
-        className="mt-6 w-full rounded-lg bg-red-900/60 py-3 text-sm text-red-200"
+        className="mt-6 min-h-12 w-full rounded-lg bg-red-900/60 py-3 text-sm text-red-200"
       >
         Apagar treino
       </button>

@@ -31,6 +31,21 @@ PWA offline-first para registrar treinos de musculação: catálogo de exercíci
 - **Sugestão do próximo treino da sequência:** a tela inicial analisa o último treino finalizado e destaca automaticamente a próxima ficha da sua divisão (ex.: `ABC A → B → C → A`).
 - **Backup em JSON:** exportação e importação completa dos dados locais na aba *Histórico*.
 
+### Fase 2.6 — Timer de descanso
+- Duração padrão **120s**, e a última duração escolhida é lembrada ao recarregar (`localStorage`).
+- **Som do app** ao terminar (Web Audio, canal de mídia — não é som de notificação) + vibração (`src/lib/alarm.ts`).
+- **Notificação silenciosa** ao iniciar o descanso (mostra o horário de término) e ao terminar. Limitação: PWA não consegue atualizar a contagem segundo a segundo com a tela bloqueada; isso exige app nativo (Capacitor, Fase 3).
+
+### Fase 3 — App Android (APK) com Capacitor
+- Projeto Android em `android/` (id `com.vitor.academia`). Gerar o APK: `npm run build`, `npx cap sync android` e, dentro de `android/`, `gradlew assembleDebug` (precisa de `JAVA_HOME` do Android Studio e `ANDROID_HOME`). Saída: `android/app/build/outputs/apk/debug/app-debug.apk`. `android.overridePathCheck=true` é necessário porque o caminho do projeto tem acento.
+- **Timer nativo** (`RestTimerPlugin.java`, `RestTimerNotifier.java`, `RestAlarmReceiver.java`, ponte em `src/lib/alarm.ts`): notificação com **contagem regressiva ao vivo** (cronômetro do próprio Android, funciona com a tela bloqueada) e alarme no fim com vibração e 3 bipes no canal de **mídia** (não é som de notificação). Pede permissão de notificação na primeira vez. Não testado em aparelho real ainda.
+- **Backup entre aparelhos:** o backup guarda `wgerRefs` (id local → `wgerUuid`) e a importação religa fichas/treinos/séries aos exercícios do aparelho novo. Backups antigos (sem `wgerRefs`) não têm essa ligação.
+
+### Fase 3.1 — Polimento de UI (auditoria no S23 FE, 412×915)
+- Feedback de toque global em `src/index.css` (botões afundam e clareiam ao toque).
+- Alvos de toque ≥ 44px, fontes ≥ 12px, mais contraste, hierarquia de botões (ação destrutiva afastada, `Remover` com confirmação), carregamento do catálogo com spinner, estado vazio do histórico, plural correto, aviso de treino aberto há mais de 12h.
+- Correção: fichas prontas duplicadas (bootstrap rodava 2× no StrictMode).
+
 ## Arquitetura
 
 ```

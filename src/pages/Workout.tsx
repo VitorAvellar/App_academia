@@ -12,6 +12,9 @@ import type { Exercise, SetLog, WorkoutSession } from '../db/types'
 import { formatDate, formatDuration, formatKg, parseDecimal } from '../lib/format'
 import { useRestTimer } from '../store/restTimer'
 
+// Treino aberto por mais de 12h provavelmente foi esquecido.
+const STALE_MS = 12 * 60 * 60 * 1000
+
 /** Rota "/": se há treino em andamento mostra o treino; senão, o menu para começar. */
 export function Workout() {
   // Embrulhamos em objeto para diferenciar "ainda carregando" (undefined) de "sem treino ativo".
@@ -70,7 +73,7 @@ function StartWorkout() {
                   <div className="flex items-center gap-2 font-semibold">
                     <span>{t.name}</span>
                     {isSuggested && (
-                      <span className="rounded bg-green-900/80 px-1.5 py-0.5 text-[10px] font-medium text-green-300">
+                      <span className="rounded bg-green-900/80 px-1.5 py-0.5 text-xs font-medium text-green-300">
                         Sugerido
                       </span>
                     )}
@@ -184,8 +187,17 @@ function ActiveWorkout({ session }: { session: WorkoutSession }) {
         <h1 className="text-xl font-bold">{session.name}</h1>
         <p className="text-sm text-slate-400">
           {formatDuration(now - session.startedAt)} · {totalSets}
-          {plannedSets > 0 ? `/${plannedSets}` : ''} séries · {formatKg(volume)} de volume
+          {plannedSets > 0 ? `/${plannedSets}` : ''} {totalSets === 1 && plannedSets === 0 ? 'série' : 'séries'} ·{' '}
+          {formatKg(volume)} de volume
         </p>
+
+        {now - session.startedAt > STALE_MS && (
+          <div className="mt-2 rounded-lg bg-amber-950/60 p-3 text-sm text-amber-200 ring-1 ring-amber-700">
+            Este treino está aberto há muito tempo ({formatDuration(now - session.startedAt)}). Se você já
+            terminou, toque em <strong>Finalizar treino</strong> no fim da página; se foi engano, em{' '}
+            <strong>Cancelar treino</strong>.
+          </div>
+        )}
 
         {plannedSets > 0 && (
           <div className="mt-2">
@@ -195,7 +207,7 @@ function ActiveWorkout({ session }: { session: WorkoutSession }) {
                 style={{ width: `${progressPct}%` }}
               />
             </div>
-            <div className="mt-1 text-right text-[11px] text-slate-400">{progressPct}% concluído</div>
+            <div className="mt-1 text-right text-xs text-slate-300">{progressPct}% concluído</div>
           </div>
         )}
 
@@ -218,21 +230,26 @@ function ActiveWorkout({ session }: { session: WorkoutSession }) {
         ))}
       </div>
 
-      <button onClick={() => setPicking(true)} className="mt-4 w-full rounded-lg bg-slate-700 py-3 text-sm font-medium">
+      <button
+        onClick={() => setPicking(true)}
+        className="mt-4 min-h-12 w-full rounded-lg bg-slate-700 py-3 text-sm font-medium"
+      >
         + Adicionar exercício
       </button>
 
-      <div className="mt-6 flex gap-2">
-        <button onClick={() => setConfirmAction('finish')} className="flex-1 rounded-lg bg-green-600 py-3 font-semibold">
-          Finalizar treino
-        </button>
-        <button
-          onClick={() => setConfirmAction('discard')}
-          className="rounded-lg bg-red-900/60 px-4 py-3 text-sm text-red-200"
-        >
-          Cancelar
-        </button>
-      </div>
+      <button
+        onClick={() => setConfirmAction('finish')}
+        className="mt-6 min-h-12 w-full rounded-lg bg-green-600 py-3 font-semibold"
+      >
+        Finalizar treino
+      </button>
+      {/* Ação destrutiva afastada do botão principal, para evitar toque errado. */}
+      <button
+        onClick={() => setConfirmAction('discard')}
+        className="mt-10 min-h-12 w-full rounded-lg py-3 text-sm text-red-300 ring-1 ring-red-900"
+      >
+        Cancelar treino
+      </button>
 
       {picking && (
         <ExercisePicker
@@ -409,7 +426,7 @@ function ExerciseBlock({ block, sessionId, logs, onLogged, onReplace, onSkip }: 
           <button
             type="button"
             onClick={() => setManualExpand(true)}
-            className="shrink-0 rounded-lg bg-slate-800/90 px-2.5 py-1.5 text-xs text-slate-300"
+            className="min-h-11 shrink-0 rounded-lg bg-slate-800/90 px-3 text-sm text-slate-200"
           >
             Expandir ▼
           </button>
@@ -439,41 +456,42 @@ function ExerciseBlock({ block, sessionId, logs, onLogged, onReplace, onSkip }: 
           </div>
         </button>
 
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          {maxEver > 0 && (
-            <span className="rounded-md bg-slate-900/80 px-2 py-0.5 text-[11px] text-amber-300">
-              PR {formatKg(maxEver)}
-            </span>
-          )}
-          <div className="flex items-center gap-1 text-[11px] text-slate-400">
-            <button
-              type="button"
-              onClick={onReplace}
-              className="rounded bg-slate-900/60 px-2 py-0.5 hover:text-slate-200"
-              title="Substituir este exercício hoje"
-            >
-              ⇄ Trocar
-            </button>
-            <button
-              type="button"
-              onClick={onSkip}
-              className="rounded bg-slate-900/60 px-2 py-0.5 hover:text-red-300"
-              title="Pular este exercício hoje"
-            >
-              Pular
-            </button>
-            {logs.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setManualExpand(false)}
-                className="rounded bg-slate-900/60 px-2 py-0.5 text-slate-300"
-                title="Recolher bloco"
-              >
-                ▲
-              </button>
-            )}
-          </div>
-        </div>
+        {maxEver > 0 && (
+          <span className="shrink-0 rounded-md bg-slate-900/80 px-2 py-1 text-xs text-amber-300">
+            PR {formatKg(maxEver)}
+          </span>
+        )}
+      </div>
+
+      <div className="mt-2 flex items-center gap-2 text-sm text-slate-200">
+        <button
+          type="button"
+          onClick={onReplace}
+          className="min-h-11 flex-1 rounded-lg bg-slate-900/60 px-3"
+          title="Substituir este exercício hoje"
+        >
+          ⇄ Trocar
+        </button>
+        {logs.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setManualExpand(false)}
+            className="min-h-11 min-w-11 rounded-lg bg-slate-900/60 px-3"
+            title="Recolher bloco"
+            aria-label="Recolher bloco"
+          >
+            ▲
+          </button>
+        )}
+        {/* Pular fica por último e mais discreto: é a ação destrutiva do bloco. */}
+        <button
+          type="button"
+          onClick={onSkip}
+          className="ml-3 min-h-11 rounded-lg px-3 text-slate-300 ring-1 ring-slate-600"
+          title="Pular este exercício hoje"
+        >
+          Pular
+        </button>
       </div>
 
       {previous && previous.length > 0 && (
@@ -514,19 +532,19 @@ function ExerciseBlock({ block, sessionId, logs, onLogged, onReplace, onSkip }: 
                       aria-label={`Editar nota série ${l.setNumber}`}
                       value={editNote}
                       onChange={(e) => setEditNote(e.target.value)}
-                      className="flex-1 rounded bg-slate-900 px-2.5 py-1.5 text-xs outline-none focus:ring-1 focus:ring-green-500"
+                      className="min-h-11 flex-1 rounded bg-slate-900 px-2.5 text-sm outline-none focus:ring-1 focus:ring-green-500"
                     />
                     <button
                       type="button"
                       onClick={() => saveEdit(l.id)}
-                      className="rounded bg-green-600 px-3 py-1.5 text-xs font-semibold text-white"
+                      className="min-h-11 rounded bg-green-600 px-4 text-sm font-semibold text-white"
                     >
                       Salvar
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditingId(null)}
-                      className="rounded bg-slate-700 px-2.5 py-1.5 text-xs text-slate-300"
+                      className="min-h-11 rounded bg-slate-700 px-3 text-sm text-slate-200"
                     >
                       Cancelar
                     </button>
@@ -547,7 +565,7 @@ function ExerciseBlock({ block, sessionId, logs, onLogged, onReplace, onSkip }: 
                   <button
                     type="button"
                     onClick={() => startEdit(l)}
-                    className="px-2 text-slate-400 hover:text-slate-200"
+                    className="min-h-11 min-w-11 px-2 text-slate-300"
                     aria-label={`Editar série ${l.setNumber}`}
                   >
                     ✎
@@ -555,7 +573,7 @@ function ExerciseBlock({ block, sessionId, logs, onLogged, onReplace, onSkip }: 
                   <button
                     type="button"
                     onClick={() => setLogRepo.remove(l.id)}
-                    className="px-2 text-slate-500"
+                    className="min-h-11 min-w-11 px-2 text-slate-300"
                     aria-label={`Remover série ${l.setNumber}`}
                   >
                     ✕
@@ -567,56 +585,56 @@ function ExerciseBlock({ block, sessionId, logs, onLogged, onReplace, onSkip }: 
         </ul>
       )}
 
-      <div className="mt-3 flex items-end gap-2">
-        <label className="flex-1 text-xs text-slate-400">
-          <span className="flex items-center justify-between">
-            <span>Carga (kg)</span>
-            <span className="inline-flex gap-1">
-              <button
-                type="button"
-                onClick={() => stepWeight(-2.5)}
-                className="rounded bg-slate-700 px-1.5 py-0.5 text-[11px] text-slate-200"
-              >
-                -2,5
-              </button>
-              <button
-                type="button"
-                onClick={() => stepWeight(2.5)}
-                className="rounded bg-slate-700 px-1.5 py-0.5 text-[11px] text-slate-200"
-              >
-                +2,5
-              </button>
-            </span>
-          </span>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <label className="text-xs text-slate-300">
+          Carga (kg)
           <input
-            className={input}
+            className={`${input} mt-1`}
             inputMode="decimal"
+            placeholder="0"
             value={weightValue}
             onChange={(e) => setWeight(e.target.value)}
             onFocus={(e) => e.target.select()}
           />
         </label>
-        <label className="flex-1 text-xs text-slate-400">
+        <label className="text-xs text-slate-300">
           Reps
           <input
-            className={input}
+            className={`${input} mt-1`}
             inputMode="numeric"
+            placeholder="0"
             value={repsValue}
             onChange={(e) => setReps(e.target.value)}
             onFocus={(e) => e.target.select()}
           />
         </label>
-        <button onClick={register} className="rounded-lg bg-green-600 px-4 py-3.5 font-semibold active:bg-green-700">
-          ＋ Série {nextSet}
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => stepWeight(-2.5)}
+          className="min-h-11 rounded-lg bg-slate-700 text-sm text-slate-100"
+        >
+          − 2,5 kg
+        </button>
+        <button
+          type="button"
+          onClick={() => stepWeight(2.5)}
+          className="min-h-11 rounded-lg bg-slate-700 text-sm text-slate-100"
+        >
+          + 2,5 kg
         </button>
       </div>
+      <button onClick={register} className="mt-2 min-h-12 w-full rounded-lg bg-green-600 py-3 font-semibold">
+        ＋ Série {nextSet}
+      </button>
 
       <input
         type="text"
         placeholder="Observação da série (opcional, ex.: drop-set)…"
         value={note}
         onChange={(e) => setNote(e.target.value)}
-        className="mt-2 w-full rounded-lg bg-slate-900/70 px-3 py-2 text-xs text-slate-200 placeholder-slate-500 outline-none focus:ring-1 focus:ring-green-500"
+        className="mt-2 min-h-11 w-full rounded-lg bg-slate-900/70 px-3 text-sm text-slate-200 placeholder-slate-400 outline-none focus:ring-1 focus:ring-green-500"
       />
     </section>
   )

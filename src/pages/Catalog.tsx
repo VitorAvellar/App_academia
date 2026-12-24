@@ -13,7 +13,7 @@ export function Catalog() {
         <h1 className="text-2xl font-bold">Catálogo</h1>
         <button
           onClick={() => setCreating({ name: '' })}
-          className="rounded-lg bg-green-600 px-3 py-2 text-sm font-medium"
+          className="min-h-11 rounded-lg bg-green-600 px-4 text-sm font-medium"
         >
           + Meu exercício
         </button>
@@ -24,9 +24,9 @@ export function Catalog() {
         onCreateRequest={(prefill) => setCreating(prefill)}
       />
 
-      <p className="mt-6 text-center text-xs text-slate-500">
+      <p className="mt-6 text-center text-xs text-slate-300">
         Exercícios da <a className="underline" href="https://wger.de" target="_blank" rel="noreferrer">wger</a> ·{' '}
-        <button className="underline" onClick={() => navigate('/creditos')}>
+        <button className="min-h-11 px-2 underline" onClick={() => navigate('/creditos')}>
           créditos
         </button>
       </p>

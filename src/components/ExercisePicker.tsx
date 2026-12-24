@@ -52,7 +52,7 @@ export function ExercisePicker({ title = 'Adicionar exercício', onPick, onClose
         <button
           type="button"
           onClick={() => setCreating({ name: '' })}
-          className="rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white active:bg-green-700"
+          className="min-h-11 rounded-lg bg-green-600 px-3 text-sm font-medium text-white active:bg-green-700"
         >
           + Criar novo
         </button>
@@ -154,7 +154,7 @@ export function NewExerciseForm({
         Observações / Como fazer (opcional)
         <textarea className={field} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
       </label>
-      <button type="submit" className="rounded-lg bg-green-600 py-3 font-semibold text-white active:bg-green-700">
+      <button type="submit" className="min-h-12 rounded-lg bg-green-600 py-3 font-semibold text-white active:bg-green-700">
         {submitLabel}
       </button>
     </form>
@@ -181,7 +181,7 @@ export function Sheet({
         <h2 className="truncate text-lg font-semibold">{title}</h2>
         <div className="flex shrink-0 items-center gap-2">
           {headerExtra}
-          <button type="button" onClick={onClose} className="rounded-lg bg-slate-800 px-3 py-1.5 text-sm">
+          <button type="button" onClick={onClose} className="min-h-11 rounded-lg bg-slate-800 px-3 text-sm">
             {closeLabel}
           </button>
         </div>

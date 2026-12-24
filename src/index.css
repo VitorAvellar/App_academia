@@ -19,6 +19,36 @@ body {
   overscroll-behavior-y: none;
 }
 
+/*
+ * Feedback de toque: todo botão/link "afunda" um pouco e clareia enquanto o dedo está
+ * sobre ele. `touch-action: manipulation` também remove o atraso de toque duplo.
+ */
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+  transition:
+    transform 90ms ease-out,
+    filter 90ms ease-out,
+    background-color 120ms;
+}
+button:active:not(:disabled),
+a:active,
+[role='button']:active {
+  transform: scale(0.95);
+  filter: brightness(1.25);
+}
+button:disabled {
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a,
+  [role='button'] {
+    transition: none;
+  }
+}
+
 /* Inputs numéricos sem as setinhas (atrapalham no celular). */
 input[type='number']::-webkit-inner-spin-button,
 input[type='number']::-webkit-outer-spin-button {

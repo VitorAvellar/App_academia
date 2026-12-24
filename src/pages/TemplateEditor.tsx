@@ -30,6 +30,7 @@ function TemplateForm({ initial, exercises }: { initial: WorkoutTemplate; exerci
   const [picking, setPicking] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [autoSaved, setAutoSaved] = useState(false)
+  const [removeIndex, setRemoveIndex] = useState<number | null>(null)
 
   /**
    * Auto-save: atualiza o estado local E já grava no IndexedDB imediatamente,
@@ -74,7 +75,7 @@ function TemplateForm({ initial, exercises }: { initial: WorkoutTemplate; exerci
   return (
     <div className="p-4 pb-8">
       <div className="mb-3 flex items-center justify-between">
-        <button onClick={() => navigate('/fichas')} className="text-sm text-slate-400">
+        <button onClick={() => navigate('/fichas')} className="-ml-2 min-h-11 px-2 text-sm text-slate-300">
           ← Fichas
         </button>
         {autoSaved && <span className="text-xs text-green-400">✓ Salvo automaticamente</span>}
@@ -96,22 +97,32 @@ function TemplateForm({ initial, exercises }: { initial: WorkoutTemplate; exerci
                 {ex && <ExerciseImage exercise={ex} className="h-12 w-12" />}
                 <div className="min-w-0 flex-1 font-medium">{ex?.name ?? 'Exercício removido'}</div>
                 <div className="flex items-center gap-1">
-                  <button onClick={() => move(i, -1)} className="px-2 py-1 text-slate-400" aria-label="Subir">
+                  <button
+                    onClick={() => move(i, -1)}
+                    disabled={i === 0}
+                    className="h-11 w-11 rounded-lg bg-slate-700 text-slate-200 disabled:opacity-40"
+                    aria-label="Subir"
+                  >
                     ▲
                   </button>
-                  <button onClick={() => move(i, 1)} className="px-2 py-1 text-slate-400" aria-label="Descer">
+                  <button
+                    onClick={() => move(i, 1)}
+                    disabled={i === draft.items.length - 1}
+                    className="h-11 w-11 rounded-lg bg-slate-700 text-slate-200 disabled:opacity-40"
+                    aria-label="Descer"
+                  >
                     ▼
                   </button>
                   <button
-                    onClick={() => setItems(draft.items.filter((_, idx) => idx !== i))}
-                    className="ml-1 rounded-lg bg-red-900/60 px-2.5 py-1 text-xs text-red-200"
+                    onClick={() => setRemoveIndex(i)}
+                    className="ml-3 min-h-11 rounded-lg bg-red-900/60 px-3 text-sm text-red-200"
                   >
                     Remover
                   </button>
                 </div>
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2">
-                <label className="text-xs text-slate-400">
+                <label className="text-xs text-slate-300">
                   Séries
                   <input
                     type="number"
@@ -122,7 +133,7 @@ function TemplateForm({ initial, exercises }: { initial: WorkoutTemplate; exerci
                     onChange={(e) => updateItem(i, { targetSets: Math.max(1, Number(e.target.value) || 1) })}
                   />
                 </label>
-                <label className="text-xs text-slate-400">
+                <label className="text-xs text-slate-300">
                   Reps
                   <input
                     className={itemInput}
@@ -131,7 +142,7 @@ function TemplateForm({ initial, exercises }: { initial: WorkoutTemplate; exerci
                     onChange={(e) => updateItem(i, { targetReps: e.target.value })}
                   />
                 </label>
-                <label className="text-xs text-slate-400">
+                <label className="text-xs text-slate-300">
                   Peso (kg)
                   <input
                     inputMode="decimal"
@@ -152,7 +163,7 @@ function TemplateForm({ initial, exercises }: { initial: WorkoutTemplate; exerci
         })}
       </ul>
 
-      <button onClick={() => setPicking(true)} className="mt-4 w-full rounded-lg bg-slate-700 py-3 text-sm font-medium">
+      <button onClick={() => setPicking(true)} className="mt-4 min-h-12 w-full rounded-xl border-2 border-dashed border-slate-500 bg-slate-800 py-3 text-base font-semibold text-slate-100">
         + Adicionar exercício
       </button>
 
@@ -160,7 +171,7 @@ function TemplateForm({ initial, exercises }: { initial: WorkoutTemplate; exerci
         <button onClick={save} className="flex-1 rounded-lg bg-green-600 py-3 font-medium">
           Salvar
         </button>
-        <button onClick={() => setConfirmDelete(true)} className="rounded-lg bg-red-900/60 px-4 py-3 text-sm text-red-200">
+        <button onClick={() => setConfirmDelete(true)} className="min-h-12 rounded-lg bg-red-900/60 px-4 py-3 text-sm text-red-200">
           Excluir
         </button>
       </div>
@@ -171,6 +182,21 @@ function TemplateForm({ initial, exercises }: { initial: WorkoutTemplate; exerci
           onPick={(ex) => {
             setItems([...draft.items, { exerciseId: ex.id, targetSets: 3, targetReps: '8-12' }])
             setPicking(false)
+          }}
+        />
+      )}
+
+      {removeIndex !== null && (
+        <ConfirmDialog
+          title="Remover exercício"
+          message={`Remover "${exercises.get(draft.items[removeIndex]?.exerciseId)?.name ?? 'Exercício removido'}" desta ficha?`}
+          confirmLabel="Remover"
+          danger
+          onCancel={() => setRemoveIndex(null)}
+          onConfirm={() => {
+            const idx = removeIndex
+            setRemoveIndex(null)
+            setItems(draft.items.filter((_, k) => k !== idx))
           }}
         />
       )}

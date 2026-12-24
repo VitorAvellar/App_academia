@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { exportBackup, importBackup } from './backup'
 import { db } from './db'
+import { seedTemplates } from './templates.seed'
 import { exerciseRepo } from './repositories/exerciseRepo'
 import { estimate1Rm, sessionRepo, setLogRepo } from './repositories/sessionRepo'
 import { templateRepo } from './repositories/templateRepo'
@@ -206,6 +207,12 @@ describe('sessões, séries e evolução (PR)', () => {
 })
 
 describe('backup JSON (exportBackup e importBackup)', () => {
+  it('seedTemplates simultâneo não duplica as fichas prontas', async () => {
+    await db.exercises.add({ id: 'x', name: 'Supino reto', muscleGroup: 'Peito', musclesPrimary: [], musclesSecondary: [], equipment: [], description: '', source: 'wger' })
+    await Promise.all([seedTemplates(db), seedTemplates(db)])
+    expect(await db.templates.count()).toBe(7)
+  })
+
   it('exporta e restaura exercícios custom, fichas, sessões e séries', async () => {
     const custom = await exerciseRepo.createCustom({ name: 'Remada Meadows', muscleGroup: 'Costas' })
     const tpl = await templateRepo.create({
@@ -227,5 +234,23 @@ describe('backup JSON (exportBackup e importBackup)', () => {
     expect(res).toEqual({ exercises: 1, templates: 1, sessions: 1, setLogs: 1 })
     expect((await db.exercises.get(custom.id))?.name).toBe('Remada Meadows')
     expect((await db.setLogs.toArray())[0].weightKg).toBe(35)
+  })
+
+  it('religa exercícios da wger por wgerUuid quando os ids locais são diferentes (outro aparelho)', async () => {
+    const base = { musclesPrimary: [], musclesSecondary: [], equipment: [], description: '', muscleGroup: 'Peito', name: 'Supino' }
+    // Aparelho A: wger com id "A1"
+    await db.exercises.add({ ...base, id: 'A1', wgerUuid: 'uuid-supino', source: 'wger' })
+    const tpl = await templateRepo.create({ name: 'F', items: [{ exerciseId: 'A1', targetSets: 3, targetReps: '10' }] })
+    const sess = await sessionRepo.start(tpl)
+    await setLogRepo.add({ sessionId: sess.id, exerciseId: 'A1', weightKg: 50, reps: 8 })
+    const raw = JSON.stringify(await exportBackup(db))
+
+    // Aparelho B: mesmo exercício da wger, mas com id local "B7"
+    await Promise.all(db.tables.map((t) => t.clear()))
+    await db.exercises.add({ ...base, id: 'B7', wgerUuid: 'uuid-supino', source: 'wger' })
+    await importBackup(raw, db)
+
+    expect((await db.setLogs.toArray())[0].exerciseId).toBe('B7')
+    expect((await db.templates.toArray())[0].items[0].exerciseId).toBe('B7')
   })
 })
